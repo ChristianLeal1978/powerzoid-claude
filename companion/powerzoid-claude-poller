@@ -365,7 +365,7 @@ def find_best_cookies(domain: str = DOMAIN) -> tuple[dict, str]:
 
         status = "▶ corriendo" if running else "■ cerrado"
         if "sessionKey" not in cookies:
-            log(f"  {browser['name']:10s} {status}  sin sesión iniciada en claude.ai", B)
+            log(f"  {browser['name']:10s} {status}  sin sesión iniciada en {domain}", B)
             continue
 
         # Penalizar navegadores que no están en ejecución (restar 10h)
