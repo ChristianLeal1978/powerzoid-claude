@@ -194,6 +194,21 @@ class ClaudeIndicator extends PanelMenu.Button {
             style_class: 'powerzoid-claude-pct',
         });
 
+        // Luz y % del límite semanal, a la derecha del de 5 horas
+        this._weeklyIconLabel = new St.Label({
+            text: '',
+            y_align: Clutter.ActorAlign.CENTER,
+            style_class: 'powerzoid-claude-icon',
+        });
+        this._weeklyIconLabel.visible = false;
+
+        this._weeklyPctLabel = new St.Label({
+            text: '',
+            y_align: Clutter.ActorAlign.CENTER,
+            style_class: 'powerzoid-claude-pct',
+        });
+        this._weeklyPctLabel.visible = false;
+
         this._usageCreditsPanelLabel = new St.Label({
             text: '',
             y_align: Clutter.ActorAlign.CENTER,
@@ -211,6 +226,8 @@ class ClaudeIndicator extends PanelMenu.Button {
         box.add_child(this._creditsPanelLabel);
         box.add_child(this._iconLabel);
         box.add_child(this._pctLabel);
+        box.add_child(this._weeklyIconLabel);
+        box.add_child(this._weeklyPctLabel);
         box.add_child(this._usageCreditsPanelLabel);
         box.add_child(this._openaiCreditsPanelLabel);
         this.add_child(box);
@@ -574,17 +591,25 @@ class ClaudeIndicator extends PanelMenu.Button {
         const weeklyRaw = d.weekly_percentage;
         const hasWeekly = weeklyRaw !== undefined && weeklyRaw !== null;
         const weekly    = hasWeekly ? Math.min(100, Math.max(0, Number(weeklyRaw) || 0)) : 0;
-        // Cada % va seguido de su propio tiempo restante:
-        // "3% · 3:28 · 7d 93% · 0d 0h 58m"
-        let weeklyTxt = '';
-        if (hasWeekly) {
-            const weeklyLeft = this._timeUntil(d.weekly_reset_at_iso || '', true);
-            weeklyTxt = ` · 7d ${Math.round(weekly)}%` + (weeklyLeft ? ` · ${weeklyLeft}` : '');
-        }
+        // Cada % va con su luz y su propio tiempo restante:
+        // "🟢 3% · 3:28  🔴 93% · 0d 0h 58m"
+        const staleMark = stale.usage ? ' ⚠' : '';
         this._pctLabel.set_text(
-            ` ${pct}%` + (timeLeft ? ` · ${timeLeft}` : '') + weeklyTxt + (stale.usage ? ' ⚠' : '')
+            ` ${pct}%` + (timeLeft ? ` · ${timeLeft}` : '') + (hasWeekly ? '  ' : staleMark)
         );
         this._pctLabel.set_style(this._pctStyle(stale.usage));
+
+        this._weeklyIconLabel.visible = hasWeekly;
+        this._weeklyPctLabel.visible  = hasWeekly;
+        if (hasWeekly) {
+            const weeklyLeft = this._timeUntil(d.weekly_reset_at_iso || '', true);
+            this._weeklyIconLabel.set_text(pctToIcon(weekly));
+            this._weeklyIconLabel.set_style(this._iconStyle());
+            this._weeklyPctLabel.set_text(
+                ` ${Math.round(weekly)}%` + (weeklyLeft ? ` · ${weeklyLeft}` : '') + staleMark
+            );
+            this._weeklyPctLabel.set_style(this._pctStyle(stale.usage));
+        }
 
         const panelCredits = d.api_credits_usd;
         if (panelCredits !== undefined && panelCredits !== null) {
@@ -688,6 +713,8 @@ class ClaudeIndicator extends PanelMenu.Button {
         this._iconLabel.set_text(ICON_NEUTRAL);
         this._iconLabel.set_style(this._iconStyle());
         this._pctLabel.set_text(' ─ ─');
+        this._weeklyIconLabel.visible = false;
+        this._weeklyPctLabel.visible  = false;
         this._pctLabel.set_style(this._pctStyle());
         this._menuModel.label.set_text('  PowerZoid Claude');
         this._menuBar.label.set_text(`  ${msg}`);
