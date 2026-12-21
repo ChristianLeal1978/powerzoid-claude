@@ -569,8 +569,12 @@ class ClaudeIndicator extends PanelMenu.Button {
         const timeLeft = this._timeUntil(d.reset_at_iso || '');
         this._iconLabel.set_text(pctToIcon(pct));
         this._iconLabel.set_style(this._iconStyle());
+        const weeklyRaw = d.weekly_percentage;
+        const hasWeekly = weeklyRaw !== undefined && weeklyRaw !== null;
+        const weekly    = hasWeekly ? Math.min(100, Math.max(0, Number(weeklyRaw) || 0)) : 0;
+        const weeklyTxt = hasWeekly ? ` · 7d ${Math.round(weekly)}%` : '';
         this._pctLabel.set_text(
-            (timeLeft ? ` ${pct}% · ${timeLeft}` : ` ${pct}%`) + (stale.usage ? ' ⚠' : '')
+            ` ${pct}%${weeklyTxt}` + (timeLeft ? ` · ${timeLeft}` : '') + (stale.usage ? ' ⚠' : '')
         );
         this._pctLabel.set_style(this._pctStyle(stale.usage));
 
@@ -610,7 +614,12 @@ class ClaudeIndicator extends PanelMenu.Button {
         const bar = buildProgressBar(pct);
         this._menuBar.label.set_text(`  ${bar}  ${pct}%`);
 
-        this._menuStats.label.set_text(`  Mensajes: ${used} / ${limit}`);
+        let statsLine = `  Mensajes: ${used} / ${limit}`;
+        if (hasWeekly) {
+            statsLine = `  Semanal: ${buildProgressBar(weekly)}  ${weekly}%`;
+            if (d.weekly_reset_at) statsLine += `\n  Reset semanal: ${d.weekly_reset_at}`;
+        }
+        this._menuStats.label.set_text(statsLine);
 
         let resetLine = `  Reset: ${resetAt}`;
         if (updAt) resetLine += `   ·   ${updAt}`;

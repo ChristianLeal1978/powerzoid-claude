@@ -504,8 +504,15 @@ def parse_usage_response(data: dict) -> dict | None:
     )
     log(f"  Ventanas: {summary}", B)
 
+    weekly = windows.get("seven_day")
+
     return {
         "percentage"  : pct,
+        # Límite semanal (ventana de 7 días); None si la API no lo informa
+        "weekly_percentage"  : round(weekly["utilization"], 1) if weekly else None,
+        "weekly_reset_at"    : format_reset_time(weekly["resets_at"])
+                               if weekly and weekly["resets_at"] else None,
+        "weekly_reset_at_iso": (weekly or {}).get("resets_at") or None,
         "model"       : f"Claude Max ({primary['label']})",
         "reset_at"    : reset_str,
         "reset_at_iso": primary["resets_at"] or "",   # ISO para cálculo en la extensión
