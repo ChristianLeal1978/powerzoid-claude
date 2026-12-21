@@ -460,7 +460,8 @@ class ClaudeIndicator extends PanelMenu.Button {
     }
 
     // ── Tiempo hasta el reset ────────────────────────────────────────────
-    _timeUntil(isoString) {
+    // full = true: siempre "Xd Yh Zm" (para el reset semanal)
+    _timeUntil(isoString, full = false) {
         if (!isoString) return '';
         try {
             const resetMs = new Date(isoString).getTime();
@@ -471,6 +472,7 @@ class ClaudeIndicator extends PanelMenu.Button {
             const days     = Math.floor(totalMin / 1440);
             const hours    = Math.floor((totalMin % 1440) / 60);
             const mins     = totalMin % 60;
+            if (full)      return `${days}d ${hours}h ${mins}m`;
             if (days > 0)  return `${days}d ${hours}h`;
             if (hours > 0) return `${hours}:${String(mins).padStart(2, '0')}`;
             return `${mins}m`;
@@ -572,9 +574,15 @@ class ClaudeIndicator extends PanelMenu.Button {
         const weeklyRaw = d.weekly_percentage;
         const hasWeekly = weeklyRaw !== undefined && weeklyRaw !== null;
         const weekly    = hasWeekly ? Math.min(100, Math.max(0, Number(weeklyRaw) || 0)) : 0;
-        const weeklyTxt = hasWeekly ? ` · 7d ${Math.round(weekly)}%` : '';
+        // Cada % va seguido de su propio tiempo restante:
+        // "3% · 3:28 · 7d 93% · 0d 0h 58m"
+        let weeklyTxt = '';
+        if (hasWeekly) {
+            const weeklyLeft = this._timeUntil(d.weekly_reset_at_iso || '', true);
+            weeklyTxt = ` · 7d ${Math.round(weekly)}%` + (weeklyLeft ? ` · ${weeklyLeft}` : '');
+        }
         this._pctLabel.set_text(
-            ` ${pct}%${weeklyTxt}` + (timeLeft ? ` · ${timeLeft}` : '') + (stale.usage ? ' ⚠' : '')
+            ` ${pct}%` + (timeLeft ? ` · ${timeLeft}` : '') + weeklyTxt + (stale.usage ? ' ⚠' : '')
         );
         this._pctLabel.set_style(this._pctStyle(stale.usage));
 
